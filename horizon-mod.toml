@@ -18,20 +18,15 @@ file = "crates/horizon-client/src/game.rs"
 name = "umbx_chat_heads"
 source = "src/heads.rs"
 
-# Player chat: every player line — signed or disguised — funnels through
-# `signed_chat_line`, so modifying its first argument records the post-rewrite
-# text that will actually be shown.
+# Observe the final line at the callee after the chat hooks have rewritten it.
 [[native.mixin]]
 id = "record_player"
-target = "horizon_client::game::remote::chat::Game<'_>::player_chat_line_body"
-kind = "MODIFY_ARG"
-selector = "self.signed_chat_line"
-require = 1
-ordinal = 0
-argument = 0
+target = "horizon_client::game::remote::Game<'_>::signed_chat_line"
+kind = "HEAD"
 helper = "src/mixins/record_player.rs"
 bindings = [
-  { name = "line", ty = "horizon_client::text::Text", value = "$value" },
+  { name = "line", ty = "&horizon_client::text::Text", value = "&content" },
+  { name = "source", ty = "&horizon_client::chat::ChatSource", value = "&source" },
 ]
 
 # Leave chat state, search, visibility and mod offsets in Horizon's draw_chat.

@@ -10,11 +10,9 @@ messages.
 Two mixins and one injected module (`src/heads.rs`,
 `crate::game::umbx_chat_heads`):
 
-- **`record_player`** — `MODIFY_ARG` on the `self.signed_chat_line` call
-  inside `Game::player_chat_line_body`. Every player line — signed or disguised —
-  funnels through it, so modifying its first argument records the
-  post-rewrite text that will actually be shown into a small ring buffer
-  (`src/lib.rs`, shared through the mod crate's own name).
+- **`record_player`** observes `Game::signed_chat_line` at entry. Only player
+  messages reach the ring buffer in `src/lib.rs`, after chat hooks have
+  rewritten the text. The helper leaves the original arguments intact.
 - **`chat_draw`** runs immediately before `self.ui.chat.draw_at` in
   `Game::draw_chat`. Horizon handles chat visibility, animation, search and
   overlay offsets. When enabled, the helper decorates the layout and paints

@@ -11,15 +11,14 @@ Two mixins and one injected module (`src/heads.rs`,
 `crate::game::umbx_chat_heads`):
 
 - **`record_player`** — `MODIFY_ARG` on the `self.signed_chat_line` call
-  inside `Game::player_chat_line`. Every player line — signed or disguised —
+  inside `Game::player_chat_line_body`. Every player line — signed or disguised —
   funnels through it, so modifying its first argument records the
   post-rewrite text that will actually be shown into a small ring buffer
   (`src/lib.rs`, shared through the mod crate's own name).
-- **`chat_draw`** — `OVERWRITE` of `Game::draw_chat`. The body is the
-  original verbatim except the final `chat.draw_at` becomes
-  `umbx_chat_heads::draw`, which re-does `Chat::layout` → decorate →
-  `hud_layout::paint` plus the two prompts `draw_at` paints (restricted
-  chat, PvP & HUD chat search).
+- **`chat_draw`** runs immediately before `self.ui.chat.draw_at` in
+  `Game::draw_chat`. Horizon handles chat visibility, animation, search and
+  overlay offsets. When enabled, the helper decorates the layout and paints
+  both prompts. When disabled, Horizon paints the chat as usual.
 
 The decorator walks the laid-out `GuiDraw`s. Each `Text` draw is one wrapped
 chat line: a line that prefixes a recorded message's whole text is that
@@ -66,6 +65,14 @@ Options → Mods → Chat Heads (translated via `assets/chat_heads/lang`):
 
 ## Build
 
+With the pinned SDK available, check message matching and then compile
+the hooks in an isolated development instance.
+
 ```sh
+cargo test --offline --lib
 horizon-launcher native-build --trust-native-code .
 ```
+
+Check timestamped and wrapped player messages, system messages, chat
+search, restricted chat and a moved chat overlay. Verify that disabling
+Chat Heads leaves Horizon's original drawing path active.

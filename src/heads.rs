@@ -352,22 +352,24 @@ pub fn draw(
     now: f32,
     focused: bool,
     offset: [f32; 2],
-    _query: Option<&str>,
+    s: Settings,
 ) {
-    let s = settings(game);
-    if !s.enabled {
-        game.ui
-            .chat
-            .draw_at(batch, &game.gui.atlas, now, focused, offset);
-        return;
-    }
     let height = batch.height as i32;
     let draws = game.ui.chat.layout(height, now, focused);
-    let players = collect_players(game);
-    let recs = chat_heads_rs::records();
     let mut shown = 0;
-    let out = decorate(&game.gui.atlas, draws, &recs, &players, &s, &mut shown);
-    paint_offset(batch, &game.gui.atlas, &out, offset);
+    // No visible messages means no skin lookups. Focused chat may still
+    // need the search or restricted prompt below.
+    if draws.iter().any(|draw| matches!(
+        draw,
+        GuiDraw::Text { text, .. } if text.translation_key() != Some("chat.queue")
+    )) {
+        let players = collect_players(game);
+        let recs = chat_heads_rs::records();
+        let out = decorate(&game.gui.atlas, draws, &recs, &players, &s, &mut shown);
+        paint_offset(batch, &game.gui.atlas, &out, offset);
+    } else {
+        paint_offset(batch, &game.gui.atlas, &draws, offset);
+    }
     // `draw_at`'s extras: the restricted prompt (shown when the Chat option
     // or the server restricts chat) and the chat-search prompt.
     let restricted = focused

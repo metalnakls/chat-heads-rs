@@ -142,3 +142,30 @@ pub fn continuation_of<'a>(line: &str, recs: &'a [Record]) -> Option<&'a Record>
     recs.iter()
         .find(|r| r.whole.contains(line) && !r.whole.starts_with(line))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_first_wrapped_line_gets_a_head() {
+        let messages = [Record {
+            whole: "<Alex> Привет, мир".into(),
+        }];
+        let first = strip_timestamp("[09:47] <Alex> Привет,");
+        assert!(first_line_of(first, &messages).is_some());
+        assert!(first_line_of("мир", &messages).is_none());
+        assert!(continuation_of("мир", &messages).is_some());
+        assert!(first_line_of("", &messages).is_none());
+    }
+
+    #[test]
+    fn repeated_line_uses_the_closest_matching_message() {
+        let messages = [
+            Record { whole: "<Alex> a".into() },
+            Record { whole: "<Alex> abc".into() },
+        ];
+        let record = first_line_of("<Alex> abc (x2)", &messages).unwrap();
+        assert_eq!(record.whole, "<Alex> abc");
+    }
+}
